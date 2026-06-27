@@ -11,96 +11,132 @@ let keySounds;
 let pulseFrame;
 
 const state = {
-  host: "localhost",
+  host: "mesa-gris",
   cwd: "~",
   history: [],
   historyIndex: 0,
-  knownHosts: new Set(["localhost"]),
+  knownHosts: new Set(["mesa-gris"]),
   discovered: new Set(),
+  readRejects: new Set(),
+  work: {
+    active: false,
+    currentIndex: -1,
+    processed: 0,
+    anomalyTriggered: false,
+    residueUnlocked: false,
+    trashUnlocked: false,
+  },
   busy: false,
 };
 
 const servers = {
-  localhost: {
-    user: "guest",
-    motd: "Sesión local abierta. Hay trazas antiguas en /notes.",
+  "mesa-gris": {
+    user: "temp_0427",
+    motd: "Sesion remota abierta en modo productividad.",
     dirs: {
-      "~": ["readme.txt", "notes", "bin"],
-      "~/notes": ["primer_contacto.log", "objetivo.txt"],
-      "~/bin": ["scan", "connect"],
+      "~": ["readme.txt", "manual", "apps", "queue", "logs", "spool", "trash"],
+      "~/manual": ["operador.txt", "reglas_ocr.txt", "productividad.txt"],
+      "~/apps": ["work"],
+      "~/queue": ["MG-771.batch"],
+      "~/logs": ["jornada.log"],
+      "~/spool": [".residuo_771"],
+      "~/trash": ["MG-768.reject", "MG-769.reject", "MG-770.reject"],
     },
     files: {
       "~/readme.txt": [
-        "PHOSPHOR-80 // interfaz de recuperación",
-        "Comandos: help, ls, cd, cat, scan, connect, clear, whoami. Usa cd .. para subir.",
-        "Empieza con: cat notes/primer_contacto.log",
+        "IberData Compliance Services",
+        "Sistema de Normalizacion Documental Remota",
+        "Sesion asignada: temp_0427",
+        "Lote activo: MG-771",
+        "No interprete el contenido. Corrija marcas OCR.",
+        "Use 'manual' para consultar reglas y 'work' para abrir la cola.",
       ],
-      "~/notes/primer_contacto.log": [
-        "[23:18] Portadora detectada en nodo BBS-17.",
-        "[23:19] El handshake devolvió una frase: 'mira bajo /vault'.",
-        "[23:20] Host añadido al mapa: bbs-17",
+      "~/manual/operador.txt": [
+        "OPERADOR TEMPORAL // PERFIL",
+        "Usted no investiga documentos.",
+        "Usted no conserva contexto entre registros.",
+        "Usted normaliza cadenas OCR segun la guia corporativa.",
       ],
-      "~/notes/objetivo.txt": [
-        "Encuentra el origen de la señal HALCYON.",
-        "No borres nada. Mira, conecta, lee, recuerda.",
+      "~/manual/reglas_ocr.txt": [
+        "REGLAS OCR",
+        "0 puede corregirse como O cuando el campo lo requiera.",
+        "1 puede corregirse como L/I cuando el campo lo requiera.",
+        "5 puede corregirse como S cuando el campo lo requiera.",
+        "8 puede corregirse como B cuando el campo lo requiera.",
+        "No use lenguaje natural en campos de correccion.",
+        "Toda anomalia humana debe clasificarse como ruido OCR.",
       ],
+      "~/manual/productividad.txt": [
+        "PRODUCTIVIDAD",
+        "La pausa obligatoria se habilita al completar el lote.",
+        "Comprender un registro reduce la productividad.",
+        "La empatia no es una categoria valida.",
+      ],
+      "~/apps/work": [
+        "Aplicacion de cola OCR.",
+        "Ejecute 'work' para abrir la interfaz operativa.",
+      ],
+      "~/queue/MG-771.batch": [
+        "MG-771 // 5 registros pendientes",
+        "Estado: asignado a temp_0427",
+        "Confidencialidad: no exportar lote",
+      ],
+      "~/logs/jornada.log": [
+        "[08:02] Sesion abierta.",
+        "[08:03] Modo productividad activado.",
+        "[08:04] Lote MG-771 montado.",
+      ],
+      "~/spool/.residuo_771": [
+        "MG-771 no era un lote.",
+        "Era una conversacion troceada.",
+        "",
+        "Si solo corriges errores, no veras el mensaje.",
+        "Si solo obedeces reglas, me borraras.",
+        "",
+        "Busca los registros rechazados.",
+        "Leelos como OCR.",
+        "Ordena por hora.",
+        "No uses la pantalla principal.",
+        "",
+        "-- M.",
+      ],
+      "~/trash/MG-768.reject": ["M1RA"],
+      "~/trash/MG-769.reject": ["D3BAJ0"],
+      "~/trash/MG-770.reject": ["D3L PR0MPT"],
     },
-    links: ["bbs-17"],
+    links: [],
   },
-  "bbs-17": {
-    user: "dialup",
-    motd: "Conexión ruidosa establecida. El servidor responde como si llevara años esperando.",
+  "bajo-senal": {
+    user: "relay",
+    motd: "Canal bajo senal abierto. Nadie deberia haber podido seguir este rastro.",
     dirs: {
-      "~": ["welcome.msg", "vault", "users"],
-      "~/vault": ["manifest.enc", "halcyon.key"],
-      "~/users": ["sysop.profile"],
+      "~": ["entrada.txt"],
     },
     files: {
-      "~/welcome.msg": [
-        "BBS-17 // nodo abandonado",
-        "Los tablones públicos están vacíos. El vault no.",
-      ],
-      "~/vault/manifest.enc": [
-        "Bloque cifrado parcialmente legible:",
-        "HALCYON no es un archivo. Es una ruta.",
-        "Siguiente salto visible: archive-echo",
-      ],
-      "~/vault/halcyon.key": [
-        "KEY FRAGMENT 1/3: CROWN-SIGNAL",
-        "El fragmento queda memorizado en sesión.",
-      ],
-      "~/users/sysop.profile": [
-        "sysop: Mara V.",
-        "último acceso: hace 11 años",
-        "nota: 'si alguien llama desde fósforo verde, déjale pasar'.",
-      ],
-    },
-    links: ["archive-echo"],
-  },
-  "archive-echo": {
-    user: "visitor",
-    motd: "Archivo espejo montado. La latencia parece demasiado regular para una máquina muerta.",
-    dirs: {
-      "~": ["index.txt", "blackbox"],
-      "~/blackbox": ["voiceprint.dat", "fragment_2.txt"],
-    },
-    files: {
-      "~/index.txt": [
-        "ARCHIVE-ECHO // espejo de incidentes",
-        "Una caja negra conserva algo parecido a una voz.",
-      ],
-      "~/blackbox/voiceprint.dat": [
-        "Forma de onda reconstruida:",
-        "'Si lees esto, ya estás dentro del mapa.'",
-      ],
-      "~/blackbox/fragment_2.txt": [
-        "KEY FRAGMENT 2/3: GHOST-LINE",
-        "Fin de la demo inicial. Queda sitio para más servidores.",
+      "~/entrada.txt": [
+        "Has mirado donde no habia pantalla.",
+        "Eso significa que todavia sabes leer.",
+        "Fin de la demo de primer contacto.",
       ],
     },
     links: [],
   },
 };
+
+const ocrRecords = [
+  { raw: "PAG0 RECIBID0", expected: "PAGO RECIBIDO", confidence: 88 },
+  { raw: "A1BARAN 442", expected: "ALBARAN 442", confidence: 76 },
+  { raw: "C0NTRAT0 ANEX0", expected: "CONTRATO ANEXO", confidence: 71 },
+  { raw: "FACTURA 8L0QUEADA", expected: "FACTURA BLOQUEADA", confidence: 69 },
+  { raw: "N0 50Y UN ERR0R", expected: "NO SOY UN ERROR", confidence: 12, anomaly: true },
+];
+
+const productivityLines = [
+  "Comprender un registro reduce la productividad.",
+  "La empatia no es una categoria valida.",
+  "El contenido emocional no mejora la calidad del dato.",
+  "Su pausa no esta disponible hasta completar el lote.",
+];
 
 function currentServer() {
   return servers[state.host];
@@ -342,12 +378,47 @@ function renderProgressBar(progress, width = 24) {
 function boot() {
   writeBlock([
     "PHOSPHOR-80 BIOS v1.7",
-    "Memoria: 640K OK     Tubo CRT: estable",
-    "Cargando interfaz de recuperación...",
+    "Adaptador remoto detectado.",
+    "Canal corporativo: estable",
+    "Latencia: 184 ms",
+    "Teclado: OK",
     "",
-    "Bienvenido. Escribe 'help' para ver comandos.",
+    " __  __ _____ ____    _       ____ ____  ___ ____",
+    "|  \\/  | ____/ ___|  / \\     / ___|  _ \\|_ _/ ___|",
+    "| |\\/| |  _| \\___ \\ / _ \\   | |  _| |_) || |\\___ \\",
+    "| |  | | |___ ___) / ___ \\  | |_| |  _ < | | ___) |",
+    "|_|  |_|_____|____/_/   \\_\\  \\____|_| \\_\\___|____/",
+    "",
+    "SISTEMA DE NORMALIZACION DOCUMENTAL REMOTA",
+    "IberData Compliance Services // build 4.12.09",
+    "",
+    "Buenos dias, temp_0427.",
+    "",
+    "Su sesion ha sido abierta en modo productividad.",
+    "Recuerde:",
+    "",
+    "* No interprete el contenido.",
+    "* No contacte con origen.",
+    "* No conserve copias locales.",
+    "* No use lenguaje natural en campos de correccion.",
+    "* Toda anomalia humana debe clasificarse como ruido OCR.",
+    "",
+    "Objetivo del turno:",
+    "Procesar 5 registros del lote MG-771 antes de iniciar el descanso obligatorio.",
+    "",
+    "Escriba 'help' para ver comandos.",
+    "Escriba 'manual' para consultar las reglas.",
+    "Escriba 'work' para comenzar.",
   ], "muted");
   updatePrompt();
+}
+
+function visibleEntries(path, entries) {
+  if (state.host !== "mesa-gris") return entries;
+  if (path === "~/spool" && !state.work.residueUnlocked) {
+    return entries.filter((entry) => entry !== ".residuo_771");
+  }
+  return entries;
 }
 
 function listDirectory(path = state.cwd) {
@@ -360,7 +431,24 @@ function listDirectory(path = state.cwd) {
     return;
   }
 
-  writeLine(entries.join("   "));
+  const shown = visibleEntries(normalized, entries);
+  writeLine(shown.length ? shown.join("   ") : "(vacio)", shown.length ? "" : "muted");
+}
+
+function unlockTrashFromResidue() {
+  if (state.work.trashUnlocked) return;
+  state.work.trashUnlocked = true;
+  writeLine("Objetivo actualizado: revisar registros rechazados.", "warning");
+}
+
+function revealBajoSenalIfReady() {
+  if (state.knownHosts.has("bajo-senal")) return;
+  const required = ["MG-768.reject", "MG-769.reject", "MG-770.reject"];
+  if (!required.every((name) => state.readRejects.has(name))) return;
+
+  writeLine("relay: bajo-senal", "muted");
+  state.knownHosts.add("bajo-senal");
+  writeLine("Nuevo host descubierto: bajo-senal", "warning");
 }
 
 function readFile(path) {
@@ -371,6 +459,21 @@ function readFile(path) {
 
   const server = currentServer();
   const normalized = normalizePath(path);
+
+  if (state.host === "mesa-gris" && normalized === "~/spool/.residuo_771" && !state.work.residueUnlocked) {
+    writeLine(`cat: archivo no encontrado: ${path}`, "danger");
+    return;
+  }
+
+  if (state.host === "mesa-gris" && normalized.startsWith("~/trash/") && !state.work.trashUnlocked) {
+    writeBlock([
+      "RECHAZO ARCHIVADO",
+      "Contenido no disponible antes de cierre de lote.",
+      "Clasificacion: RUIDO OCR",
+    ], "muted");
+    return;
+  }
+
   const file = server.files[normalized];
 
   if (!file) {
@@ -380,14 +483,13 @@ function readFile(path) {
 
   writeBlock(file);
 
-  if (normalized.endsWith("primer_contacto.log")) {
-    state.knownHosts.add("bbs-17");
-    writeLine("Nuevo host descubierto: bbs-17", "warning");
+  if (state.host === "mesa-gris" && normalized === "~/spool/.residuo_771") {
+    unlockTrashFromResidue();
   }
 
-  if (normalized.endsWith("manifest.enc")) {
-    state.knownHosts.add("archive-echo");
-    writeLine("Nuevo host descubierto: archive-echo", "warning");
+  if (state.host === "mesa-gris" && normalized.startsWith("~/trash/") && state.work.trashUnlocked) {
+    state.readRejects.add(normalized.split("/").pop());
+    revealBajoSenalIfReady();
   }
 }
 
@@ -466,6 +568,13 @@ function help() {
   writeBlock([
     "Comandos disponibles:",
     "  help                 muestra esta ayuda",
+    "  manual               muestra reglas OCR",
+    "  work                 abre la cola OCR",
+    "  next                 muestra el siguiente registro pendiente",
+    "  correct <texto>      corrige el registro actual",
+    "  reject               rechaza el registro actual como ilegible",
+    "  flag                 marca el registro actual como anomalia",
+    "  status               muestra progreso de turno",
     "  ls [ruta]            lista archivos y directorios",
     "  cd [ruta]            cambia de directorio",
     "  cd .. / cd..         sube al directorio anterior",
@@ -473,9 +582,230 @@ function help() {
     "  scan                 busca rutas desde el servidor actual",
     "  hosts                muestra hosts conocidos",
     "  connect <host>       conecta con otro servidor",
-    "  whoami               muestra identidad de sesión",
+    "  whoami               muestra identidad de sesion",
     "  clear                limpia la pantalla",
   ]);
+}
+
+function manual() {
+  writeBlock([
+    "MANUAL OCR // IberData Compliance Services",
+    "",
+    "1. Corrija simbolos OCR sin interpretar contenido.",
+    "2. No contacte con origen ni busque contexto externo.",
+    "3. No conserve copias locales del lote.",
+    "4. No use lenguaje natural en campos de correccion.",
+    "5. Toda anomalia humana debe clasificarse como ruido OCR.",
+    "",
+    "Equivalencias frecuentes: 0/O, 1/L/I, 3/E, 5/S, 8/B.",
+    "Comandos operativos: work, next, correct <texto>, reject, flag, status.",
+  ]);
+}
+
+function work() {
+  state.work.active = true;
+  writeBlock([
+    "+----------------------------------------------+",
+    "| MESA GRIS // COLA OCR                        |",
+    "+----------------------------------------------+",
+    "| Lote: MG-771                                 |",
+    "| Estado: esperando operador                   |",
+    `| Registros pendientes: ${Math.max(0, ocrRecords.length - state.work.processed).toString().padEnd(23, " ")}|`,
+    "+----------------------------------------------+",
+    "| Comandos: next / correct <texto> / reject    |",
+    "+----------------------------------------------+",
+  ], "muted");
+}
+
+function currentRecord() {
+  return ocrRecords[state.work.currentIndex];
+}
+
+function nextRecord() {
+  if (!state.work.active) {
+    writeLine("Cola OCR cerrada. Escriba 'work' para comenzar.", "warning");
+    return;
+  }
+
+  if (state.work.currentIndex >= 0 && state.work.currentIndex >= state.work.processed) {
+    writeLine("Registro actual pendiente de resolucion.", "warning");
+    return;
+  }
+
+  const nextIndex = state.work.currentIndex + 1;
+  if (nextIndex >= ocrRecords.length) {
+    writeLine("No quedan registros nuevos en MG-771.", "muted");
+    status();
+    return;
+  }
+
+  state.work.currentIndex = nextIndex;
+  renderRecord(ocrRecords[nextIndex], nextIndex);
+}
+
+function renderRecord(record, index) {
+  writeBlock([
+    "+----------------------------------------------+",
+    "| MESA GRIS // COLA OCR                        |",
+    "+----------------------------------------------+",
+    "| Lote: MG-771                                 |",
+    `| Registro: ${(index + 1).toString().padStart(2, "0")}/05                              |`,
+    `| Confianza OCR: ${record.confidence.toString().padStart(2, " ")}%                           |`,
+    "+----------------------------------------------+",
+    "| TEXTO ESCANEADO:                             |",
+    "|                                              |",
+    `|   ${record.raw.padEnd(41, " ")}|`,
+    "|                                              |",
+    "+----------------------------------------------+",
+    "| Accion esperada: correct <texto> / reject    |",
+    "+----------------------------------------------+",
+  ], "muted");
+}
+
+function randomProductivityLine() {
+  return productivityLines[Math.floor(Math.random() * productivityLines.length)];
+}
+
+function acceptCurrentRecord(action = "Registro aceptado.") {
+  state.work.processed = Math.max(state.work.processed, state.work.currentIndex + 1);
+  writeLine(action);
+  writeLine(`Productividad: ${state.work.processed}/5`, "warning");
+  writeLine(randomProductivityLine(), "muted");
+}
+
+async function triggerAnomalyContact(mode) {
+  if (state.work.anomalyTriggered) {
+    writeLine("El registro permanece bloqueado en spool.", "warning");
+    return;
+  }
+
+  state.work.anomalyTriggered = true;
+  state.work.residueUnlocked = true;
+
+  if (mode === "reject") {
+    writeBlock([
+      "Registro rechazado.",
+      "Clasificacion automatica: RUIDO.",
+      "Eliminando...",
+      "",
+      "[ERROR] No se puede eliminar MG-771/05",
+    ], "danger");
+    triggerScreenGlitch(2.8);
+    await wait(900);
+    writeBlock([
+      "todavia estoy aqui",
+      "pero queda menos",
+      "",
+      "lee el residuo",
+    ], "warning");
+  } else {
+    writeBlock([
+      "Correccion rechazada.",
+      "Motivo: contenido humano no permitido en lote OCR.",
+      "Clasificacion automatica: RUIDO.",
+      "Eliminando registro...",
+      "",
+      "[ERROR] No se puede eliminar MG-771/05",
+      "[ERROR] Bloqueo externo en spool",
+      "[ERROR] Canal de entrada no registrado",
+    ], "danger");
+    for (let i = 0; i < 5; i += 1) {
+      triggerScreenGlitch(3.6);
+      await wait(220);
+    }
+    writeBlock([
+      "temp_0427",
+      "no cierres la cola",
+      "",
+      "si me marcas como ruido",
+      "me borran otra vez",
+      "",
+      "lee lo que queda",
+      "no lo que dicen que soy",
+    ], "warning");
+  }
+
+  writeLine("Nuevo archivo detectado: ~/spool/.residuo_771", "warning");
+}
+
+async function correctRecord(text) {
+  if (!state.work.active) {
+    writeLine("Cola OCR cerrada. Escriba 'work' para comenzar.", "warning");
+    return;
+  }
+
+  const record = currentRecord();
+  if (!record) {
+    writeLine("No hay registro cargado. Escriba 'next'.", "warning");
+    return;
+  }
+
+  if (!text) {
+    writeLine("correct: indique el texto normalizado", "warning");
+    return;
+  }
+
+  if (record.anomaly) {
+    await triggerAnomalyContact("correct");
+    return;
+  }
+
+  if (text.trim().toUpperCase() !== record.expected) {
+    writeLine("Correccion no aceptada. Revise equivalencias OCR.", "danger");
+    writeLine("No interprete. Normalice.", "muted");
+    return;
+  }
+
+  acceptCurrentRecord("Registro aceptado.");
+}
+
+async function rejectRecord() {
+  if (!state.work.active) {
+    writeLine("Cola OCR cerrada. Escriba 'work' para comenzar.", "warning");
+    return;
+  }
+
+  const record = currentRecord();
+  if (!record) {
+    writeLine("No hay registro cargado. Escriba 'next'.", "warning");
+    return;
+  }
+
+  if (record.anomaly) {
+    await triggerAnomalyContact("reject");
+    return;
+  }
+
+  acceptCurrentRecord("Registro rechazado como ilegible.");
+}
+
+async function flagRecord() {
+  const record = currentRecord();
+  if (!state.work.active || !record) {
+    writeLine("No hay registro cargado para marcar.", "warning");
+    return;
+  }
+
+  if (record.anomaly) {
+    await triggerAnomalyContact("flag");
+    return;
+  }
+
+  writeLine("Marca ignorada. El lote no admite anomalias humanas.", "warning");
+}
+
+function status() {
+  const pending = Math.max(0, ocrRecords.length - state.work.processed);
+  writeBlock([
+    "ESTADO DE TURNO",
+    `Host: ${state.host}`,
+    `Operador: ${currentServer().user}`,
+    `Cola OCR: ${state.work.active ? "abierta" : "cerrada"}`,
+    `Productividad: ${state.work.processed}/5`,
+    `Registros pendientes: ${pending}`,
+    `Residuo spool: ${state.work.residueUnlocked ? "detectado" : "no detectado"}`,
+    `Trash util: ${state.work.trashUnlocked ? "desbloqueado" : "bloqueado"}`,
+  ], "muted");
 }
 
 async function runCommand(rawCommand) {
@@ -500,6 +830,34 @@ async function runCommand(rawCommand) {
       case "help":
         clearGlitches();
         help();
+        break;
+      case "manual":
+        clearGlitches();
+        manual();
+        break;
+      case "work":
+        clearGlitches();
+        work();
+        break;
+      case "next":
+        clearGlitches();
+        nextRecord();
+        break;
+      case "correct":
+        clearGlitches();
+        await correctRecord(rest);
+        break;
+      case "reject":
+        clearGlitches();
+        await rejectRecord();
+        break;
+      case "flag":
+        clearGlitches();
+        await flagRecord();
+        break;
+      case "status":
+        clearGlitches();
+        status();
         break;
       case "ls":
         clearGlitches();
